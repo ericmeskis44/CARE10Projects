@@ -302,24 +302,29 @@ function App() {
 
     window.setTimeout(() => setNotice(""), 4000);
   }
+
   function exportCsv() {
     const rows = [
       [
         "Vehicle",
         "Model",
+        "Received",
         "Temperature (C)",
         "Battery (V)",
         "Speed (km/h)",
         "Status",
+        "Issue Count",
         "Issues",
       ],
-      ...enriched.map((item) => [
+      ...filtered.map((item) => [
         item.vehicle,
         item.model,
+        item.received,
         item.temperature ?? "",
         item.battery ?? "",
         item.speed ?? "",
         item.issues.length ? "Needs attention" : "Valid",
+        item.issues.length,
         item.issues.map((issue) => issue.label).join("; "),
       ]),
     ];
@@ -331,16 +336,25 @@ function App() {
           .join(","),
       )
       .join("\n");
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8;" }),
-    );
+
+    const blob = new Blob(["\uFEFF", csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
     link.href = url;
     link.download = "vehicle-data-validation-report.csv";
-    link.click();
 
-    URL.revokeObjectURL(url);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    setNotice(`CSV report exported with ${filtered.length} vehicle records.`);
+    window.setTimeout(() => setNotice(""), 4000);
   }
 
   return (
